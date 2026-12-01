@@ -84,6 +84,10 @@ export interface AssignRevokeCodeRequestRequest {
     'email': string;
     'name'?: string;
 }
+export interface B2BEnrollRequestFieldErrors {
+    'program_id'?: Array<string>;
+    'contract_slug'?: Array<string>;
+}
 /**
  * Serializer for the B2B enrollment request body.  Accepts an optional program_id so the user can be enrolled in the appropriate program alongside the course run enrollment. Accepts an optional contract_slug so it can identify which contract the user is working in, so the enrollments can be linked back to the right contract.
  */
@@ -97,6 +101,22 @@ export interface B2BEnrollRequestRequest {
      */
     'contract_slug'?: string;
 }
+/**
+ * Default DRF is_valid(raise_exception=True) error shape for B2BEnrollRequestSerializer.
+ */
+export interface B2BEnrollRequestValidationError {
+    'errors': B2BEnrollRequestFieldErrors;
+}
+/**
+ * A create_b2b_enrollment result that isn\'t a success, for the API docs.  Only result is always there. A b2b-error-requires-checkout result adds price, and checkout_result when the checkout attempt itself failed.
+ */
+export interface B2BEnrollmentFailure {
+    'result': ResultEnum;
+    'price'?: string;
+    'checkout_result'?: GenerateCheckoutPayload;
+}
+
+
 /**
  * Simplified serializer for the ContractPage model.
  */
@@ -362,6 +382,11 @@ export interface BasketWithProductBasketItemsInnerProduct {
     'is_active'?: boolean;
     'purchasable_object'?: object;
 }
+/**
+ * @type BasketsCheckoutRetrieve400Response
+ */
+export type BasketsCheckoutRetrieve400Response = CheckoutPayload | string;
+
 
 export const BlankEnum = {
     Empty: '',
@@ -509,13 +534,17 @@ export interface CheckoutPayload {
      */
     'order_id': number;
     /**
-     * Error message for the order, if there is one.  * `enroll-blocked` - enroll-blocked * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete
+     * Error message for the order, if there is one.  * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete
      */
     'error': ErrorEnum;
     /**
      * With a profile-incomplete error, the profile fields to fix.
      */
     'missing_fields': Array<string>;
+    /**
+     * With an enroll-compliance-declined error, the support code (CS_700).
+     */
+    'reason_code': string | null;
 }
 
 
@@ -831,6 +860,11 @@ export interface CreateB2BEnrollment {
     'checkout_result'?: GenerateCheckoutPayload;
 }
 
+
+/**
+ * @type CreateB2BEnrollmentError
+ */
+export type CreateB2BEnrollmentError = B2BEnrollRequestValidationError | B2BEnrollmentFailure | EnrollmentError;
 
 /**
  * Defines the schema for a product ID and quantity in the CreateBasketWithProductsSerializer.
@@ -1180,7 +1214,15 @@ export type EmailStatusEnum = typeof EmailStatusEnum[keyof typeof EmailStatusEnu
 
 
 /**
- * * `enroll-blocked` - enroll-blocked * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete
+ * Body of a courses.exceptions.EnrollmentError, for the API docs.  reason_code and missing_fields are only there when the cause declares them (e.g. CS_700 for a compliance decline, CS_701 for profile fields).
+ */
+export interface EnrollmentError {
+    'detail': string;
+    'reason_code'?: string;
+    'missing_fields'?: Array<string>;
+}
+/**
+ * * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete
  */
 
 export const ErrorEnum = {
@@ -1188,6 +1230,10 @@ export const ErrorEnum = {
     * enroll-blocked
     */
     EnrollBlocked: 'enroll-blocked',
+    /**
+    * enroll-compliance-declined
+    */
+    EnrollComplianceDeclined: 'enroll-compliance-declined',
     /**
     * enroll-duplicated
     */
