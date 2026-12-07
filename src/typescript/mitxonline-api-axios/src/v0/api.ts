@@ -2582,7 +2582,14 @@ export interface PatchedUpdateOrganizationRequest {
     'description'?: string;
     'redirect_url'?: string;
     'domains'?: Array<string>;
+    'org_key_prefix'?: PatchedUpdateOrganizationRequestOrgKeyPrefix;
 }
+/**
+ * @type PatchedUpdateOrganizationRequestOrgKeyPrefix
+ * Courseware ID prefix. Changeable only until the organization has a contract run; blank means no prefix.
+ */
+export type PatchedUpdateOrganizationRequestOrgKeyPrefix = string;
+
 /**
  * Serializes UserDiscount but only allows depth = 1
  */
@@ -2844,6 +2851,54 @@ export interface ProvisionedOrganization {
     'redirect_url': string | null;
     'onboarding': OrganizationOnboarding;
     'identity_providers': Array<OrganizationIdentityProvider>;
+}
+/**
+ * One organization, with whether its courseware ID prefix is locked.  contract_runs_exist costs two queries, so the list leaves it out.
+ */
+export interface ProvisionedOrganizationDetail {
+    'id': number;
+    /**
+     * The name of the organization
+     */
+    'name': string;
+    /**
+     * The short key used for the organization (for edX).
+     */
+    'org_key': string;
+    /**
+     * Prepended to the org key in courseware IDs, e.g. UAI_. Blank means no prefix.
+     */
+    'org_key_prefix': string;
+    /**
+     * Any useful extra information about the organization
+     */
+    'description': string;
+    /**
+     * The organization\'s logo. Will be displayed in the app in various places.
+     */
+    'logo': string | null;
+    /**
+     * The name of the page as it will appear in URLs e.g http://domain.com/blog/[my-slug]/
+     */
+    'slug': string;
+    /**
+     * The UUID for the organization in the SSO provider.
+     */
+    'sso_organization_id': string | null;
+    /**
+     * Return the organization\'s Keycloak domains, if they were fetched.
+     */
+    'domains': Array<string> | null;
+    /**
+     * Return the organization\'s Keycloak redirect URL, if it was fetched.
+     */
+    'redirect_url': string | null;
+    'onboarding': OrganizationOnboarding;
+    'identity_providers': Array<OrganizationIdentityProvider>;
+    /**
+     * Whether course runs have been added to the organization\'s contracts, which locks org_key_prefix.
+     */
+    'contract_runs_exist': boolean;
 }
 /**
  * The staff user who made a provisioning change.
@@ -6584,7 +6639,7 @@ export const B2bApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async b2bProvisioningOrganizationsCreate(CreateOrganizationRequest: CreateOrganizationRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProvisionedOrganization>> {
+        async b2bProvisioningOrganizationsCreate(CreateOrganizationRequest: CreateOrganizationRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProvisionedOrganizationDetail>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.b2bProvisioningOrganizationsCreate(CreateOrganizationRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['B2bApi.b2bProvisioningOrganizationsCreate']?.[localVarOperationServerIndex]?.url;
@@ -6717,7 +6772,7 @@ export const B2bApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async b2bProvisioningOrganizationsLogoDestroy(org_key: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProvisionedOrganization>> {
+        async b2bProvisioningOrganizationsLogoDestroy(org_key: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProvisionedOrganizationDetail>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.b2bProvisioningOrganizationsLogoDestroy(org_key, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['B2bApi.b2bProvisioningOrganizationsLogoDestroy']?.[localVarOperationServerIndex]?.url;
@@ -6730,7 +6785,7 @@ export const B2bApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async b2bProvisioningOrganizationsLogoUpdate(org_key: string, logo: File, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProvisionedOrganization>> {
+        async b2bProvisioningOrganizationsLogoUpdate(org_key: string, logo: File, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProvisionedOrganizationDetail>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.b2bProvisioningOrganizationsLogoUpdate(org_key, logo, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['B2bApi.b2bProvisioningOrganizationsLogoUpdate']?.[localVarOperationServerIndex]?.url;
@@ -6756,7 +6811,7 @@ export const B2bApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async b2bProvisioningOrganizationsPartialUpdate(org_key: string, PatchedUpdateOrganizationRequest?: PatchedUpdateOrganizationRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProvisionedOrganization>> {
+        async b2bProvisioningOrganizationsPartialUpdate(org_key: string, PatchedUpdateOrganizationRequest?: PatchedUpdateOrganizationRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProvisionedOrganizationDetail>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.b2bProvisioningOrganizationsPartialUpdate(org_key, PatchedUpdateOrganizationRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['B2bApi.b2bProvisioningOrganizationsPartialUpdate']?.[localVarOperationServerIndex]?.url;
@@ -6768,7 +6823,7 @@ export const B2bApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async b2bProvisioningOrganizationsRetrieve(org_key: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProvisionedOrganization>> {
+        async b2bProvisioningOrganizationsRetrieve(org_key: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProvisionedOrganizationDetail>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.b2bProvisioningOrganizationsRetrieve(org_key, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['B2bApi.b2bProvisioningOrganizationsRetrieve']?.[localVarOperationServerIndex]?.url;
@@ -7145,7 +7200,7 @@ export const B2bApiFactory = function (configuration?: Configuration, basePath?:
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        b2bProvisioningOrganizationsCreate(requestParameters: B2bApiB2bProvisioningOrganizationsCreateRequest, options?: RawAxiosRequestConfig): AxiosPromise<ProvisionedOrganization> {
+        b2bProvisioningOrganizationsCreate(requestParameters: B2bApiB2bProvisioningOrganizationsCreateRequest, options?: RawAxiosRequestConfig): AxiosPromise<ProvisionedOrganizationDetail> {
             return localVarFp.b2bProvisioningOrganizationsCreate(requestParameters.CreateOrganizationRequest, options).then((request) => request(axios, basePath));
         },
         /**
@@ -7235,7 +7290,7 @@ export const B2bApiFactory = function (configuration?: Configuration, basePath?:
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        b2bProvisioningOrganizationsLogoDestroy(requestParameters: B2bApiB2bProvisioningOrganizationsLogoDestroyRequest, options?: RawAxiosRequestConfig): AxiosPromise<ProvisionedOrganization> {
+        b2bProvisioningOrganizationsLogoDestroy(requestParameters: B2bApiB2bProvisioningOrganizationsLogoDestroyRequest, options?: RawAxiosRequestConfig): AxiosPromise<ProvisionedOrganizationDetail> {
             return localVarFp.b2bProvisioningOrganizationsLogoDestroy(requestParameters.org_key, options).then((request) => request(axios, basePath));
         },
         /**
@@ -7244,7 +7299,7 @@ export const B2bApiFactory = function (configuration?: Configuration, basePath?:
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        b2bProvisioningOrganizationsLogoUpdate(requestParameters: B2bApiB2bProvisioningOrganizationsLogoUpdateRequest, options?: RawAxiosRequestConfig): AxiosPromise<ProvisionedOrganization> {
+        b2bProvisioningOrganizationsLogoUpdate(requestParameters: B2bApiB2bProvisioningOrganizationsLogoUpdateRequest, options?: RawAxiosRequestConfig): AxiosPromise<ProvisionedOrganizationDetail> {
             return localVarFp.b2bProvisioningOrganizationsLogoUpdate(requestParameters.org_key, requestParameters.logo, options).then((request) => request(axios, basePath));
         },
         /**
@@ -7262,7 +7317,7 @@ export const B2bApiFactory = function (configuration?: Configuration, basePath?:
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        b2bProvisioningOrganizationsPartialUpdate(requestParameters: B2bApiB2bProvisioningOrganizationsPartialUpdateRequest, options?: RawAxiosRequestConfig): AxiosPromise<ProvisionedOrganization> {
+        b2bProvisioningOrganizationsPartialUpdate(requestParameters: B2bApiB2bProvisioningOrganizationsPartialUpdateRequest, options?: RawAxiosRequestConfig): AxiosPromise<ProvisionedOrganizationDetail> {
             return localVarFp.b2bProvisioningOrganizationsPartialUpdate(requestParameters.org_key, requestParameters.PatchedUpdateOrganizationRequest, options).then((request) => request(axios, basePath));
         },
         /**
@@ -7271,7 +7326,7 @@ export const B2bApiFactory = function (configuration?: Configuration, basePath?:
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        b2bProvisioningOrganizationsRetrieve(requestParameters: B2bApiB2bProvisioningOrganizationsRetrieveRequest, options?: RawAxiosRequestConfig): AxiosPromise<ProvisionedOrganization> {
+        b2bProvisioningOrganizationsRetrieve(requestParameters: B2bApiB2bProvisioningOrganizationsRetrieveRequest, options?: RawAxiosRequestConfig): AxiosPromise<ProvisionedOrganizationDetail> {
             return localVarFp.b2bProvisioningOrganizationsRetrieve(requestParameters.org_key, options).then((request) => request(axios, basePath));
         },
         /**
