@@ -77,6 +77,30 @@ export const ActionEnum = {
 export type ActionEnum = typeof ActionEnum[keyof typeof ActionEnum];
 
 
+export interface AddDiscountError {
+    'error': string;
+}
+/**
+ * The basket after a discount code was submitted, plus what happened to the code. A code that isn\'t valid for the basket gets the same 404 as an unknown code, so \"not_valid\" never appears here.
+ */
+export interface AddDiscountResponse {
+    'id': number;
+    'user'?: number | null;
+    'anonymous_id'?: string | null;
+    'basket_items': Array<BasketItemWithProduct>;
+    /**
+     * Get total price of all items in basket before discounts
+     */
+    'total_price': string;
+    /**
+     * Get total price after any discounts are applied
+     */
+    'discounted_price': string;
+    'discounts': Array<BasketDiscountDetail>;
+    'discount_result': DiscountResultEnum;
+}
+
+
 /**
  * Serializer for the assign_code request body.
  */
@@ -352,6 +376,11 @@ export interface BasketItem {
     'product': number;
     'id': number;
 }
+export interface BasketItemWithProduct {
+    'basket': number;
+    'product': Product;
+    'id': number;
+}
 /**
  * Serializer for Basket model with product details
  */
@@ -359,28 +388,16 @@ export interface BasketWithProduct {
     'id': number;
     'user'?: number | null;
     'anonymous_id'?: string | null;
-    'basket_items': Array<BasketWithProductBasketItemsInner>;
+    'basket_items': Array<BasketItemWithProduct>;
     /**
      * Get total price of all items in basket before discounts
      */
-    'total_price': number;
+    'total_price': string;
     /**
      * Get total price after any discounts are applied
      */
-    'discounted_price': number;
+    'discounted_price': string;
     'discounts': Array<BasketDiscountDetail>;
-}
-export interface BasketWithProductBasketItemsInner {
-    'basket'?: number;
-    'product'?: BasketWithProductBasketItemsInnerProduct;
-    'id'?: number;
-}
-export interface BasketWithProductBasketItemsInnerProduct {
-    'id'?: number;
-    'price'?: number;
-    'description'?: string;
-    'is_active'?: boolean;
-    'purchasable_object'?: object;
 }
 /**
  * @type BasketsCheckoutRetrieve400Response
@@ -534,7 +551,7 @@ export interface CheckoutPayload {
      */
     'order_id': number;
     /**
-     * Error message for the order, if there is one.  * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete
+     * Error message for the order, if there is one.  * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete * `payment-pending-processing` - payment-pending-processing * `payment-error` - payment-error
      */
     'error': ErrorEnum;
     /**
@@ -816,6 +833,40 @@ export interface Country {
     'states': Array<{ [key: string]: any; }>;
 }
 /**
+ * Course page model serializer
+ */
+export interface CoursePage {
+    'feature_image_src': string | null;
+    'page_url': string;
+    /**
+     * Get cleaned description text.
+     */
+    'description': string;
+    'live': boolean;
+    /**
+     * Get cleaned length text.
+     */
+    'length': string | null;
+    /**
+     * Get cleaned effort text.
+     */
+    'effort': string | null;
+    'financial_assistance_form_url': string;
+    /**
+     * Get the current price of the course product.
+     */
+    'current_price': string | null;
+    /**
+     * Get instructor information
+     */
+    'instructors': Array<any>;
+}
+export interface CourseProductPurchasableObject {
+    'id': number;
+    'title': string;
+    'page': CoursePage | null;
+}
+/**
  * * `pending` - Pending * `cloning` - Cloning * `cloned` - Cloned * `failed` - Failed
  */
 
@@ -839,6 +890,50 @@ export const CourseRunCloneStatusEnum = {
 } as const;
 
 export type CourseRunCloneStatusEnum = typeof CourseRunCloneStatusEnum[keyof typeof CourseRunCloneStatusEnum];
+
+
+export interface CourseRunProductPurchasableObject {
+    'id': number;
+    'type': CourseRunPurchasableObjectTypeEnum;
+    /**
+     * The title of the course. This value is synced automatically with edX studio.
+     */
+    'title': string;
+    /**
+     * A string that identifies the set of runs that this run belongs to (example: \'R2\')
+     */
+    'run_tag': string;
+    /**
+     * The day the course begins. This value is synced automatically with edX studio.
+     */
+    'start_date'?: string | null;
+    /**
+     * The last day the course is active. This value is synced automatically with edX studio.
+     */
+    'end_date'?: string | null;
+    'course': CourseProductPurchasableObject;
+    'readable_id': string;
+    /**
+     * The first day students can enroll. This value is synced automatically with edX studio.
+     */
+    'enrollment_start'?: string | null;
+    /**
+     * The last day students can enroll. This value is synced automatically with edX studio.
+     */
+    'enrollment_end'?: string | null;
+    /**
+     * Returns:     str: Course number (last part of readable_id, after the final +)
+     */
+    'course_number': string;
+}
+
+
+
+export const CourseRunPurchasableObjectTypeEnum = {
+    Courserun: 'courserun',
+} as const;
+
+export type CourseRunPurchasableObjectTypeEnum = typeof CourseRunPurchasableObjectTypeEnum[keyof typeof CourseRunPurchasableObjectTypeEnum];
 
 
 /**
@@ -1104,6 +1199,28 @@ export interface DiscountRedemptionRequest {
     'redeemed_order': OrderRequest;
 }
 /**
+ * * `applied` - applied * `not_better` - not_better * `contract_code_kept` - contract_code_kept
+ */
+
+export const DiscountResultEnum = {
+    /**
+    * applied
+    */
+    Applied: 'applied',
+    /**
+    * not_better
+    */
+    NotBetter: 'not_better',
+    /**
+    * contract_code_kept
+    */
+    ContractCodeKept: 'contract_code_kept',
+} as const;
+
+export type DiscountResultEnum = typeof DiscountResultEnum[keyof typeof DiscountResultEnum];
+
+
+/**
  * The prior purchase a discount credits.
  */
 export interface DiscountSource {
@@ -1222,7 +1339,7 @@ export interface EnrollmentError {
     'missing_fields'?: Array<string>;
 }
 /**
- * * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete
+ * * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete * `payment-pending-processing` - payment-pending-processing * `payment-error` - payment-error
  */
 
 export const ErrorEnum = {
@@ -1262,6 +1379,14 @@ export const ErrorEnum = {
     * profile-incomplete
     */
     ProfileIncomplete: 'profile-incomplete',
+    /**
+    * payment-pending-processing
+    */
+    PaymentPendingProcessing: 'payment-pending-processing',
+    /**
+    * payment-error
+    */
+    PaymentError: 'payment-error',
 } as const;
 
 export type ErrorEnum = typeof ErrorEnum[keyof typeof ErrorEnum];
@@ -1772,6 +1897,53 @@ export interface Line {
     'product': LineProduct;
 }
 /**
+ * The course of a purchased run, without its CMS page. `readable_id` matches what a program line carries, and is what a client needs to build the course\'s product page URL.
+ */
+export interface LineCourse {
+    'id': number;
+    'title': string;
+    'readable_id': string;
+}
+/**
+ * A purchased course run, with its course but not the course\'s CMS page.
+ */
+export interface LineCourseRun {
+    'id': number;
+    'type': CourseRunPurchasableObjectTypeEnum;
+    /**
+     * The title of the course. This value is synced automatically with edX studio.
+     */
+    'title': string;
+    /**
+     * A string that identifies the set of runs that this run belongs to (example: \'R2\')
+     */
+    'run_tag': string;
+    /**
+     * The day the course begins. This value is synced automatically with edX studio.
+     */
+    'start_date'?: string | null;
+    /**
+     * The last day the course is active. This value is synced automatically with edX studio.
+     */
+    'end_date'?: string | null;
+    'course': LineCourse;
+    'readable_id': string;
+    /**
+     * The first day students can enroll. This value is synced automatically with edX studio.
+     */
+    'enrollment_start'?: string | null;
+    /**
+     * The last day students can enroll. This value is synced automatically with edX studio.
+     */
+    'enrollment_end'?: string | null;
+    /**
+     * Returns:     str: Course number (last part of readable_id, after the final +)
+     */
+    'course_number': string;
+}
+
+
+/**
  * A line\'s product and the courseware it bought, without the CMS page.
  */
 export interface LineProduct {
@@ -1782,36 +1954,24 @@ export interface LineProduct {
      * Controls visibility of the product in the app.
      */
     'is_active'?: boolean;
-    'purchasable_object': LineProductPurchasableObject;
+    'purchasable_object': LineProductPurchasableObject | null;
 }
 /**
  * @type LineProductPurchasableObject
  */
-export type LineProductPurchasableObject = LineProductPurchasableObjectOneOf | LineProductPurchasableObjectOneOf1 | LineProductPurchasableObjectOneOf1Course;
+export type LineProductPurchasableObject = { type: 'courserun' } & LineCourseRun | { type: 'program' } & LineProgram | { type: 'programrun' } & ProgramRunProductPurchasableObject;
 
-export interface LineProductPurchasableObjectOneOf {
-    'id'?: number;
-    'run_tag'?: string;
-    'start_date'?: string;
-    'end_date'?: string;
+/**
+ * A purchased program, without its CMS page.
+ */
+export interface LineProgram {
+    'id': number;
+    'type': ProgramPurchasableObjectTypeEnum;
+    'title': string;
+    'readable_id': string;
 }
-export interface LineProductPurchasableObjectOneOf1 {
-    'id'?: number;
-    'title'?: string;
-    'run_tag'?: string;
-    'start_date'?: string;
-    'end_date'?: string;
-    'course'?: LineProductPurchasableObjectOneOf1Course;
-    'readable_id'?: string;
-    'enrollment_start'?: string;
-    'enrollment_end'?: string;
-    'course_number'?: string;
-}
-export interface LineProductPurchasableObjectOneOf1Course {
-    'id'?: number;
-    'title'?: string;
-    'readable_id'?: string;
-}
+
+
 /**
  * Serializer for detailed contract view with statistics.
  */
@@ -2689,7 +2849,7 @@ export interface Product {
      * Controls visibility of the product in the app.
      */
     'is_active'?: boolean;
-    'purchasable_object': ProductPurchasableObject;
+    'purchasable_object': ProductPurchasableObject | null;
 }
 /**
  * Simple serializer for Product without related purchasable objects
@@ -2707,31 +2867,8 @@ export interface ProductFlexiblePrice {
 /**
  * @type ProductPurchasableObject
  */
-export type ProductPurchasableObject = LineProductPurchasableObjectOneOf | ProductPurchasableObjectOneOf | ProductPurchasableObjectOneOf1;
+export type ProductPurchasableObject = { type: 'courserun' } & CourseRunProductPurchasableObject | { type: 'program' } & ProgramProductPurchasableObject | { type: 'programrun' } & ProgramRunProductPurchasableObject;
 
-export interface ProductPurchasableObjectOneOf {
-    'id'?: number;
-    'title'?: string;
-    'run_tag'?: string;
-    'start_date'?: string;
-    'end_date'?: string;
-    'course'?: ProductPurchasableObjectOneOfCourse;
-    'readable_id'?: string;
-    'enrollment_start'?: string;
-    'enrollment_end'?: string;
-    'course_number'?: string;
-}
-export interface ProductPurchasableObjectOneOf1 {
-    'id'?: number;
-    'title'?: string;
-    'readable_id'?: string;
-    'page'?: object;
-}
-export interface ProductPurchasableObjectOneOfCourse {
-    'id'?: number;
-    'title'?: string;
-    'page'?: object;
-}
 /**
  * Serializes a product, including the purchasable object.
  */
@@ -2743,6 +2880,70 @@ export interface ProductRequest {
      */
     'is_active'?: boolean;
 }
+/**
+ * Program page model serializer
+ */
+export interface ProgramPage {
+    'feature_image_src': string | null;
+    'page_url': string;
+    'financial_assistance_form_url': string;
+    /**
+     * The description shown on the product page.
+     */
+    'description': string;
+    'live': boolean;
+    /**
+     * If true, Learn should include this in its catalog.
+     */
+    'include_in_learn_catalog'?: boolean | null;
+    /**
+     * A short description indicating how long it takes to complete (e.g. \'4 weeks\').
+     */
+    'length'?: string;
+    /**
+     * A short description indicating how much effort is required (e.g. 1-3 hours per week).
+     */
+    'effort'?: string | null;
+    /**
+     * Get the price text from the program page.
+     */
+    'price': string | null;
+    'list_price': string | null;
+}
+export interface ProgramProductPurchasableObject {
+    'id': number;
+    'type': ProgramPurchasableObjectTypeEnum;
+    'title': string;
+    'readable_id': string;
+    'page': ProgramPage | null;
+}
+
+
+
+export const ProgramPurchasableObjectTypeEnum = {
+    Program: 'program',
+} as const;
+
+export type ProgramPurchasableObjectTypeEnum = typeof ProgramPurchasableObjectTypeEnum[keyof typeof ProgramPurchasableObjectTypeEnum];
+
+
+export interface ProgramRunProductPurchasableObject {
+    'id': number;
+    'type': ProgramRunPurchasableObjectTypeEnum;
+    'run_tag': string;
+    'start_date'?: string | null;
+    'end_date'?: string | null;
+}
+
+
+
+export const ProgramRunPurchasableObjectTypeEnum = {
+    Programrun: 'programrun',
+} as const;
+
+export type ProgramRunPurchasableObjectTypeEnum = typeof ProgramRunPurchasableObjectTypeEnum[keyof typeof ProgramRunPurchasableObjectTypeEnum];
+
+
 /**
  * A contract as the staff contract API sees it.
  */
@@ -8715,7 +8916,7 @@ export type B2bProvisioningOrganizationsListOnboardingStateEnum = typeof B2bProv
 export const BasketsApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Creates or updates a basket for the current user, adding the discount if valid.
+         * Creates or updates a basket for the current user, adding the discount if it\'s valid for the basket and prices some item at or below what the basket\'s current discount charges for it. `discount_result` says which happened: `applied`, or `not_better` when the basket keeps its current discount. `contract_code_kept` means a basket item is tied to a B2B contract and the basket keeps that contract\'s code, whatever the submitted code would charge. A code that doesn\'t exist and a code that isn\'t valid for the basket both get the same 404; a request without `discount_code` gets a 400.
          * @param {string} discount_code 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -9204,12 +9405,12 @@ export const BasketsApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = BasketsApiAxiosParamCreator(configuration)
     return {
         /**
-         * Creates or updates a basket for the current user, adding the discount if valid.
+         * Creates or updates a basket for the current user, adding the discount if it\'s valid for the basket and prices some item at or below what the basket\'s current discount charges for it. `discount_result` says which happened: `applied`, or `not_better` when the basket keeps its current discount. `contract_code_kept` means a basket item is tied to a B2B contract and the basket keeps that contract\'s code, whatever the submitted code would charge. A code that doesn\'t exist and a code that isn\'t valid for the basket both get the same 404; a request without `discount_code` gets a 400.
          * @param {string} discount_code 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async basketsAddDiscountCreate(discount_code: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<BasketWithProduct>> {
+        async basketsAddDiscountCreate(discount_code: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<AddDiscountResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.basketsAddDiscountCreate(discount_code, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['BasketsApi.basketsAddDiscountCreate']?.[localVarOperationServerIndex]?.url;
@@ -9385,12 +9586,12 @@ export const BasketsApiFactory = function (configuration?: Configuration, basePa
     const localVarFp = BasketsApiFp(configuration)
     return {
         /**
-         * Creates or updates a basket for the current user, adding the discount if valid.
+         * Creates or updates a basket for the current user, adding the discount if it\'s valid for the basket and prices some item at or below what the basket\'s current discount charges for it. `discount_result` says which happened: `applied`, or `not_better` when the basket keeps its current discount. `contract_code_kept` means a basket item is tied to a B2B contract and the basket keeps that contract\'s code, whatever the submitted code would charge. A code that doesn\'t exist and a code that isn\'t valid for the basket both get the same 404; a request without `discount_code` gets a 400.
          * @param {BasketsApiBasketsAddDiscountCreateRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        basketsAddDiscountCreate(requestParameters: BasketsApiBasketsAddDiscountCreateRequest, options?: RawAxiosRequestConfig): AxiosPromise<BasketWithProduct> {
+        basketsAddDiscountCreate(requestParameters: BasketsApiBasketsAddDiscountCreateRequest, options?: RawAxiosRequestConfig): AxiosPromise<AddDiscountResponse> {
             return localVarFp.basketsAddDiscountCreate(requestParameters.discount_code, options).then((request) => request(axios, basePath));
         },
         /**
@@ -9642,7 +9843,7 @@ export interface BasketsApiCreateBasketFromProductWithDiscountRequest {
  */
 export class BasketsApi extends BaseAPI {
     /**
-     * Creates or updates a basket for the current user, adding the discount if valid.
+     * Creates or updates a basket for the current user, adding the discount if it\'s valid for the basket and prices some item at or below what the basket\'s current discount charges for it. `discount_result` says which happened: `applied`, or `not_better` when the basket keeps its current discount. `contract_code_kept` means a basket item is tied to a B2B contract and the basket keeps that contract\'s code, whatever the submitted code would charge. A code that doesn\'t exist and a code that isn\'t valid for the basket both get the same 404; a request without `discount_code` gets a 400.
      * @param {BasketsApiBasketsAddDiscountCreateRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}

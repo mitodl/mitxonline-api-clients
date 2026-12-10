@@ -60,7 +60,7 @@ export interface CoursePage {
     /**
      * Get cleaned length text.
      */
-    'length': string;
+    'length': string | null;
     /**
      * Get cleaned effort text.
      */
@@ -69,7 +69,7 @@ export interface CoursePage {
     /**
      * Get the current price of the course product.
      */
-    'current_price': number | null;
+    'current_price': string | null;
     /**
      * Get instructor information
      */
@@ -557,8 +557,8 @@ export interface ProgramPage {
     /**
      * Get the price text from the program page.
      */
-    'price': string;
-    'list_price': string;
+    'price': string | null;
+    'list_price': string | null;
 }
 /**
  * * `one-time` - one-time * `one-time-per-user` - one-time-per-user * `unlimited` - unlimited * `program-child-purchase` - program-child-purchase * `internal` - internal
