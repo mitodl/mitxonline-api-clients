@@ -399,11 +399,6 @@ export interface BasketWithProduct {
     'discounted_price': string;
     'discounts': Array<BasketDiscountDetail>;
 }
-/**
- * @type BasketsCheckoutRetrieve400Response
- */
-export type BasketsCheckoutRetrieve400Response = CheckoutPayload | string;
-
 
 export const BlankEnum = {
     Empty: '',
@@ -502,30 +497,28 @@ export type BulkGenerationRedemptionTypeEnum = typeof BulkGenerationRedemptionTy
 
 
 /**
- * Serializer for starting a user email change
+ * Why a checkout was refused. Only error is always there.
  */
-export interface ChangeEmailRequestCreate {
-    'new_email': string;
+export interface CheckoutError {
+    /**
+     * Why the checkout was refused.  * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete * `payment-pending-processing` - payment-pending-processing * `payment-error` - payment-error
+     */
+    'error': ErrorEnum;
+    /**
+     * With a payment-pending-processing error, the ID of the order being paid for.
+     */
+    'order_id'?: number;
+    /**
+     * With a profile-incomplete error, the profile fields to fix.
+     */
+    'missing_fields'?: Array<string>;
+    /**
+     * The support code: CS_700 with an enroll-compliance-declined error, CS_701 with a profile-incomplete error.
+     */
+    'reason_code'?: string;
 }
-/**
- * Serializer for starting a user email change
- */
-export interface ChangeEmailRequestCreateRequest {
-    'new_email': string;
-    'password': string;
-}
-/**
- * Serializer for confirming a user email change
- */
-export interface ChangeEmailRequestUpdate {
-    'confirmed': boolean;
-}
-/**
- * Serializer for confirming a user email change
- */
-export interface ChangeEmailRequestUpdateRequest {
-    'confirmed': boolean;
-}
+
+
 /**
  * Serializes the payload for the checkout data.
  */
@@ -543,28 +536,14 @@ export interface CheckoutPayload {
      */
     'method': string;
     /**
-     * The data for the form.
+     * The data for the form. Empty for a redirect.
      */
     'payload': any;
     /**
-     * If the order was automatically completed, the ID of the new order.
+     * The ID of the order: already fulfilled if no_checkout is set, otherwise pending until the payment goes through.
      */
     'order_id': number;
-    /**
-     * Error message for the order, if there is one.  * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete * `payment-pending-processing` - payment-pending-processing * `payment-error` - payment-error
-     */
-    'error': ErrorEnum;
-    /**
-     * With a profile-incomplete error, the profile fields to fix.
-     */
-    'missing_fields': Array<string>;
-    /**
-     * With an enroll-compliance-declined error, the support code (CS_700).
-     */
-    'reason_code': string | null;
 }
-
-
 /**
  * * `None` - ---- * `1` - Small/Start-up (1+ employees) * `9` - Small/Home office (1-9 employees) * `99` - Small (10-99 employees) * `999` - Small to medium-sized (100-999 employees) * `9999` - Medium-sized (1000-9999 employees) * `10000` - Large Enterprise (10,000+ employees) * `0` - Other (N/A or Don\'t know)
  */
@@ -2612,12 +2591,6 @@ export interface ParseMetadataRequest {
 export interface ParsedIdentityProviderConfig {
     'config': { [key: string]: string; };
 }
-/**
- * Serializer for confirming a user email change
- */
-export interface PatchedChangeEmailRequestUpdateRequest {
-    'confirmed'?: boolean;
-}
 export interface PatchedDiscountProductRequest {
     'discount'?: V0DiscountRequest;
     'product'?: ProductRequest;
@@ -2761,13 +2734,9 @@ export interface PatchedUserDiscountMetaRequest {
  * Serializer for users
  */
 export interface PatchedUserRequest {
-    'username'?: string | null;
     'name'?: string;
-    'email'?: string | null;
-    'password'?: string;
     'legal_address'?: LegalAddressRequest | null;
     'user_profile'?: UserProfileRequest | null;
-    'is_active'?: boolean;
 }
 /**
  * Serializes a discount.
@@ -3545,9 +3514,9 @@ export interface TransactionLine {
  */
 export interface User {
     'id': number;
-    'username'?: string | null;
+    'username': string | null;
     'name'?: string;
-    'email'?: string | null;
+    'email': string | null;
     'legal_address': LegalAddress | null;
     'user_profile'?: UserProfile | null;
     'is_anonymous': boolean;
@@ -3567,7 +3536,7 @@ export interface User {
     'created_on': string;
     'updated_on': string;
     'grants': Array<string>;
-    'is_active'?: boolean;
+    'is_active': boolean;
     'b2b_organizations': Array<UserOrganizationPage>;
     /**
      * The SSO ID (usually a Keycloak UUID) for the user.
@@ -3847,13 +3816,9 @@ export type UserProfileRequestHighestEducationEnum = typeof UserProfileRequestHi
  * Serializer for users
  */
 export interface UserRequest {
-    'username'?: string | null;
     'name'?: string;
-    'email'?: string | null;
-    'password'?: string;
     'legal_address': LegalAddressRequest | null;
     'user_profile'?: UserProfileRequest | null;
-    'is_active'?: boolean;
 }
 /**
  * Serializes a discount.
@@ -8952,11 +8917,11 @@ export const BasketsApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
-         * Returns the payload necessary to start the payment process.
+         * Creates a pending order from the user\'s basket and returns the payload necessary to start the payment process. A basket that costs nothing is fulfilled instead, and the response sets `no_checkout`.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        basketsCheckoutRetrieve: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        basketsCheckoutCreate: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/api/v0/baskets/checkout/`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -8965,7 +8930,7 @@ export const BasketsApiAxiosParamCreator = function (configuration?: Configurati
                 baseOptions = configuration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -9417,14 +9382,14 @@ export const BasketsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Returns the payload necessary to start the payment process.
+         * Creates a pending order from the user\'s basket and returns the payload necessary to start the payment process. A basket that costs nothing is fulfilled instead, and the response sets `no_checkout`.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async basketsCheckoutRetrieve(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CheckoutPayload>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.basketsCheckoutRetrieve(options);
+        async basketsCheckoutCreate(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CheckoutPayload>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.basketsCheckoutCreate(options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['BasketsApi.basketsCheckoutRetrieve']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['BasketsApi.basketsCheckoutCreate']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -9595,12 +9560,12 @@ export const BasketsApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.basketsAddDiscountCreate(requestParameters.discount_code, options).then((request) => request(axios, basePath));
         },
         /**
-         * Returns the payload necessary to start the payment process.
+         * Creates a pending order from the user\'s basket and returns the payload necessary to start the payment process. A basket that costs nothing is fulfilled instead, and the response sets `no_checkout`.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        basketsCheckoutRetrieve(options?: RawAxiosRequestConfig): AxiosPromise<CheckoutPayload> {
-            return localVarFp.basketsCheckoutRetrieve(options).then((request) => request(axios, basePath));
+        basketsCheckoutCreate(options?: RawAxiosRequestConfig): AxiosPromise<CheckoutPayload> {
+            return localVarFp.basketsCheckoutCreate(options).then((request) => request(axios, basePath));
         },
         /**
          * Clears the basket for the current user.
@@ -9853,12 +9818,12 @@ export class BasketsApi extends BaseAPI {
     }
 
     /**
-     * Returns the payload necessary to start the payment process.
+     * Creates a pending order from the user\'s basket and returns the payload necessary to start the payment process. A basket that costs nothing is fulfilled instead, and the response sets `no_checkout`.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public basketsCheckoutRetrieve(options?: RawAxiosRequestConfig) {
-        return BasketsApiFp(this.configuration).basketsCheckoutRetrieve(options).then((request) => request(this.axios, this.basePath));
+    public basketsCheckoutCreate(options?: RawAxiosRequestConfig) {
+        return BasketsApiFp(this.configuration).basketsCheckoutCreate(options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -9977,267 +9942,6 @@ export class BasketsApi extends BaseAPI {
      */
     public createBasketFromProductWithDiscount(requestParameters: BasketsApiCreateBasketFromProductWithDiscountRequest, options?: RawAxiosRequestConfig) {
         return BasketsApiFp(this.configuration).createBasketFromProductWithDiscount(requestParameters.discount_code, requestParameters.product_id, options).then((request) => request(this.axios, this.basePath));
-    }
-}
-
-
-
-/**
- * ChangeEmailsApi - axios parameter creator
- */
-export const ChangeEmailsApiAxiosParamCreator = function (configuration?: Configuration) {
-    return {
-        /**
-         * Viewset for creating and updating email change requests
-         * @param {ChangeEmailRequestCreateRequest} ChangeEmailRequestCreateRequest 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        changeEmailsCreate: async (ChangeEmailRequestCreateRequest: ChangeEmailRequestCreateRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'ChangeEmailRequestCreateRequest' is not null or undefined
-            assertParamExists('changeEmailsCreate', 'ChangeEmailRequestCreateRequest', ChangeEmailRequestCreateRequest)
-            const localVarPath = `/api/v0/change-emails/`;
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
-            const localVarHeaderParameter = {} as any;
-            const localVarQueryParameter = {} as any;
-
-            localVarHeaderParameter['Content-Type'] = 'application/json';
-            localVarHeaderParameter['Accept'] = 'application/json';
-
-            setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(ChangeEmailRequestCreateRequest, localVarRequestOptions, configuration)
-
-            return {
-                url: toPathString(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
-        /**
-         * Viewset for creating and updating email change requests
-         * @param {string} code 
-         * @param {PatchedChangeEmailRequestUpdateRequest} [PatchedChangeEmailRequestUpdateRequest] 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        changeEmailsPartialUpdate: async (code: string, PatchedChangeEmailRequestUpdateRequest?: PatchedChangeEmailRequestUpdateRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'code' is not null or undefined
-            assertParamExists('changeEmailsPartialUpdate', 'code', code)
-            const localVarPath = `/api/v0/change-emails/{code}/`
-                .replace('{code}', encodeURIComponent(String(code)));
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-
-            const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options};
-            const localVarHeaderParameter = {} as any;
-            const localVarQueryParameter = {} as any;
-
-            localVarHeaderParameter['Content-Type'] = 'application/json';
-            localVarHeaderParameter['Accept'] = 'application/json';
-
-            setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(PatchedChangeEmailRequestUpdateRequest, localVarRequestOptions, configuration)
-
-            return {
-                url: toPathString(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
-        /**
-         * Viewset for creating and updating email change requests
-         * @param {string} code 
-         * @param {ChangeEmailRequestUpdateRequest} ChangeEmailRequestUpdateRequest 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        changeEmailsUpdate: async (code: string, ChangeEmailRequestUpdateRequest: ChangeEmailRequestUpdateRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'code' is not null or undefined
-            assertParamExists('changeEmailsUpdate', 'code', code)
-            // verify required parameter 'ChangeEmailRequestUpdateRequest' is not null or undefined
-            assertParamExists('changeEmailsUpdate', 'ChangeEmailRequestUpdateRequest', ChangeEmailRequestUpdateRequest)
-            const localVarPath = `/api/v0/change-emails/{code}/`
-                .replace('{code}', encodeURIComponent(String(code)));
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-
-            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
-            const localVarHeaderParameter = {} as any;
-            const localVarQueryParameter = {} as any;
-
-            localVarHeaderParameter['Content-Type'] = 'application/json';
-            localVarHeaderParameter['Accept'] = 'application/json';
-
-            setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(ChangeEmailRequestUpdateRequest, localVarRequestOptions, configuration)
-
-            return {
-                url: toPathString(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
-    }
-};
-
-/**
- * ChangeEmailsApi - functional programming interface
- */
-export const ChangeEmailsApiFp = function(configuration?: Configuration) {
-    const localVarAxiosParamCreator = ChangeEmailsApiAxiosParamCreator(configuration)
-    return {
-        /**
-         * Viewset for creating and updating email change requests
-         * @param {ChangeEmailRequestCreateRequest} ChangeEmailRequestCreateRequest 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async changeEmailsCreate(ChangeEmailRequestCreateRequest: ChangeEmailRequestCreateRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ChangeEmailRequestCreate>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.changeEmailsCreate(ChangeEmailRequestCreateRequest, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['ChangeEmailsApi.changeEmailsCreate']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
-        },
-        /**
-         * Viewset for creating and updating email change requests
-         * @param {string} code 
-         * @param {PatchedChangeEmailRequestUpdateRequest} [PatchedChangeEmailRequestUpdateRequest] 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async changeEmailsPartialUpdate(code: string, PatchedChangeEmailRequestUpdateRequest?: PatchedChangeEmailRequestUpdateRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ChangeEmailRequestUpdate>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.changeEmailsPartialUpdate(code, PatchedChangeEmailRequestUpdateRequest, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['ChangeEmailsApi.changeEmailsPartialUpdate']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
-        },
-        /**
-         * Viewset for creating and updating email change requests
-         * @param {string} code 
-         * @param {ChangeEmailRequestUpdateRequest} ChangeEmailRequestUpdateRequest 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async changeEmailsUpdate(code: string, ChangeEmailRequestUpdateRequest: ChangeEmailRequestUpdateRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ChangeEmailRequestUpdate>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.changeEmailsUpdate(code, ChangeEmailRequestUpdateRequest, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['ChangeEmailsApi.changeEmailsUpdate']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
-        },
-    }
-};
-
-/**
- * ChangeEmailsApi - factory interface
- */
-export const ChangeEmailsApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
-    const localVarFp = ChangeEmailsApiFp(configuration)
-    return {
-        /**
-         * Viewset for creating and updating email change requests
-         * @param {ChangeEmailsApiChangeEmailsCreateRequest} requestParameters Request parameters.
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        changeEmailsCreate(requestParameters: ChangeEmailsApiChangeEmailsCreateRequest, options?: RawAxiosRequestConfig): AxiosPromise<ChangeEmailRequestCreate> {
-            return localVarFp.changeEmailsCreate(requestParameters.ChangeEmailRequestCreateRequest, options).then((request) => request(axios, basePath));
-        },
-        /**
-         * Viewset for creating and updating email change requests
-         * @param {ChangeEmailsApiChangeEmailsPartialUpdateRequest} requestParameters Request parameters.
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        changeEmailsPartialUpdate(requestParameters: ChangeEmailsApiChangeEmailsPartialUpdateRequest, options?: RawAxiosRequestConfig): AxiosPromise<ChangeEmailRequestUpdate> {
-            return localVarFp.changeEmailsPartialUpdate(requestParameters.code, requestParameters.PatchedChangeEmailRequestUpdateRequest, options).then((request) => request(axios, basePath));
-        },
-        /**
-         * Viewset for creating and updating email change requests
-         * @param {ChangeEmailsApiChangeEmailsUpdateRequest} requestParameters Request parameters.
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        changeEmailsUpdate(requestParameters: ChangeEmailsApiChangeEmailsUpdateRequest, options?: RawAxiosRequestConfig): AxiosPromise<ChangeEmailRequestUpdate> {
-            return localVarFp.changeEmailsUpdate(requestParameters.code, requestParameters.ChangeEmailRequestUpdateRequest, options).then((request) => request(axios, basePath));
-        },
-    };
-};
-
-/**
- * Request parameters for changeEmailsCreate operation in ChangeEmailsApi.
- */
-export interface ChangeEmailsApiChangeEmailsCreateRequest {
-    readonly ChangeEmailRequestCreateRequest: ChangeEmailRequestCreateRequest
-}
-
-/**
- * Request parameters for changeEmailsPartialUpdate operation in ChangeEmailsApi.
- */
-export interface ChangeEmailsApiChangeEmailsPartialUpdateRequest {
-    readonly code: string
-
-    readonly PatchedChangeEmailRequestUpdateRequest?: PatchedChangeEmailRequestUpdateRequest
-}
-
-/**
- * Request parameters for changeEmailsUpdate operation in ChangeEmailsApi.
- */
-export interface ChangeEmailsApiChangeEmailsUpdateRequest {
-    readonly code: string
-
-    readonly ChangeEmailRequestUpdateRequest: ChangeEmailRequestUpdateRequest
-}
-
-/**
- * ChangeEmailsApi - object-oriented interface
- */
-export class ChangeEmailsApi extends BaseAPI {
-    /**
-     * Viewset for creating and updating email change requests
-     * @param {ChangeEmailsApiChangeEmailsCreateRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    public changeEmailsCreate(requestParameters: ChangeEmailsApiChangeEmailsCreateRequest, options?: RawAxiosRequestConfig) {
-        return ChangeEmailsApiFp(this.configuration).changeEmailsCreate(requestParameters.ChangeEmailRequestCreateRequest, options).then((request) => request(this.axios, this.basePath));
-    }
-
-    /**
-     * Viewset for creating and updating email change requests
-     * @param {ChangeEmailsApiChangeEmailsPartialUpdateRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    public changeEmailsPartialUpdate(requestParameters: ChangeEmailsApiChangeEmailsPartialUpdateRequest, options?: RawAxiosRequestConfig) {
-        return ChangeEmailsApiFp(this.configuration).changeEmailsPartialUpdate(requestParameters.code, requestParameters.PatchedChangeEmailRequestUpdateRequest, options).then((request) => request(this.axios, this.basePath));
-    }
-
-    /**
-     * Viewset for creating and updating email change requests
-     * @param {ChangeEmailsApiChangeEmailsUpdateRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    public changeEmailsUpdate(requestParameters: ChangeEmailsApiChangeEmailsUpdateRequest, options?: RawAxiosRequestConfig) {
-        return ChangeEmailsApiFp(this.configuration).changeEmailsUpdate(requestParameters.code, requestParameters.ChangeEmailRequestUpdateRequest, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

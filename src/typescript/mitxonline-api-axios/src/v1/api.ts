@@ -139,14 +139,6 @@ export interface DepartmentRequest {
     'name': string;
 }
 /**
- * CourseRun model serializer that includes the number of courses and programs associated with each departments
- */
-export interface DepartmentWithCount {
-    'name': string;
-    'courses': number;
-    'programs': number;
-}
-/**
  * Serializes a discount.
  */
 export interface Discount {
@@ -416,6 +408,45 @@ export const LanguageEnum = {
 export type LanguageEnum = typeof LanguageEnum[keyof typeof LanguageEnum];
 
 
+export interface LearnerProgramRecordShare {
+    'share_uuid': string;
+    'created_on': string;
+    'updated_on': string;
+    'is_active'?: boolean;
+    'user': number;
+    'program': number;
+    'partner_school'?: number | null;
+}
+/**
+ * * `program_root` - program_root * `operator` - operator * `course` - course * `program` - program * `track` - track
+ */
+
+export const LearnerRecordNodeTypeEnum = {
+    /**
+    * program_root
+    */
+    ProgramRoot: 'program_root',
+    /**
+    * operator
+    */
+    Operator: 'operator',
+    /**
+    * course
+    */
+    Course: 'course',
+    /**
+    * program
+    */
+    Program: 'program',
+    /**
+    * track
+    */
+    Track: 'track',
+} as const;
+
+export type LearnerRecordNodeTypeEnum = typeof LearnerRecordNodeTypeEnum[keyof typeof LearnerRecordNodeTypeEnum];
+
+
 /**
  * * `operator` - operator * `course` - course * `program` - program * `track` - track
  */
@@ -460,6 +491,10 @@ export interface PaginatedV1ProgramList {
     'next'?: string | null;
     'previous'?: string | null;
     'results': Array<V1Program>;
+}
+export interface PartnerSchool {
+    'id': number;
+    'name': string;
 }
 export interface PatchedUpdateCourseRunEnrollmentRequest {
     /**
@@ -1089,6 +1124,94 @@ export interface V1CourseWithCourseRuns {
     'courseruns': Array<V1BaseCourseRun>;
 }
 /**
+ * Gathers the various data needed to display the learner\'s program record. Pass the program you want the record for and attach the learner via context object.  The declared fields only describe the output for the OpenAPI schema; `to_representation` builds the response itself.
+ */
+export interface V1LearnerRecord {
+    /**
+     * User information including name, email, and username
+     */
+    'user': V1LearnerRecordUser;
+    /**
+     * Program details including title, readable_id, courses, and requirements
+     */
+    'program': V1LearnerRecordProgram;
+    /**
+     * Active program record shares for this user
+     */
+    'sharing': Array<LearnerProgramRecordShare>;
+    /**
+     * List of partner schools
+     */
+    'partner_schools': Array<PartnerSchool>;
+}
+/**
+ * A program course with the learner\'s best grade and latest certificate
+ */
+export interface V1LearnerRecordCourse {
+    'title': string;
+    'id': number;
+    'readable_id': string;
+    'reqtype': string;
+    'grade': CourseRunGrade | null;
+    'certificate': CourseRunCertificate | null;
+}
+/**
+ * Error body for a record that does not exist or is no longer shared
+ */
+export interface V1LearnerRecordNotFound {
+    'detail': string;
+}
+/**
+ * Program details shown on a program record
+ */
+export interface V1LearnerRecordProgram {
+    'title': string;
+    'readable_id': string;
+    'courses': Array<V1LearnerRecordCourse>;
+    'requirements': Array<V1LearnerRecordRequirement>;
+}
+/**
+ * A node of the requirement tree. Leaf nodes have no children.
+ */
+export interface V1LearnerRecordRequirement {
+    'id': number;
+    'data': V1LearnerRecordRequirementData;
+    'children'?: Array<V1LearnerRecordRequirement>;
+}
+/**
+ * A requirement node as the learner record returns it, including the root
+ */
+export interface V1LearnerRecordRequirementData {
+    'node_type': LearnerRecordNodeTypeEnum;
+    'course': number | null;
+    'required_program': number | null;
+    'program': number;
+    'title': string;
+    'operator': string | null;
+    'operator_value': string | null;
+    'elective_flag': boolean;
+    'description': string;
+}
+
+
+/**
+ * Body of the learner record share request
+ */
+export interface V1LearnerRecordShareRequest {
+    /**
+     * ID of the partner school to send the record to. Leave empty to create the anonymous share link.
+     */
+    'partnerSchool'?: number | null;
+}
+/**
+ * Learner details shown on a program record
+ */
+export interface V1LearnerRecordUser {
+    'name': string;
+    'email': string;
+    'username': string | null;
+}
+/**
  * Program model serializer
  */
 export interface V1Program {
@@ -1609,170 +1732,6 @@ export class CoursesApi extends BaseAPI {
      */
     public apiV1CoursesRetrieve(requestParameters: CoursesApiApiV1CoursesRetrieveRequest, options?: RawAxiosRequestConfig) {
         return CoursesApiFp(this.configuration).apiV1CoursesRetrieve(requestParameters.id, options).then((request) => request(this.axios, this.basePath));
-    }
-}
-
-
-
-/**
- * DepartmentsApi - axios parameter creator
- */
-export const DepartmentsApiAxiosParamCreator = function (configuration?: Configuration) {
-    return {
-        /**
-         * List departments - v1
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        departmentsListV1: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            const localVarPath = `/api/v1/departments/`;
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
-            const localVarHeaderParameter = {} as any;
-            const localVarQueryParameter = {} as any;
-
-            localVarHeaderParameter['Accept'] = 'application/json';
-
-            setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-
-            return {
-                url: toPathString(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
-        /**
-         * Get department details - v1
-         * @param {number} id A unique integer value identifying this department.
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        departmentsRetrieveV1: async (id: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'id' is not null or undefined
-            assertParamExists('departmentsRetrieveV1', 'id', id)
-            const localVarPath = `/api/v1/departments/{id}/`
-                .replace('{id}', encodeURIComponent(String(id)));
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
-            const localVarHeaderParameter = {} as any;
-            const localVarQueryParameter = {} as any;
-
-            localVarHeaderParameter['Accept'] = 'application/json';
-
-            setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-
-            return {
-                url: toPathString(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
-    }
-};
-
-/**
- * DepartmentsApi - functional programming interface
- */
-export const DepartmentsApiFp = function(configuration?: Configuration) {
-    const localVarAxiosParamCreator = DepartmentsApiAxiosParamCreator(configuration)
-    return {
-        /**
-         * List departments - v1
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async departmentsListV1(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<DepartmentWithCount>>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.departmentsListV1(options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['DepartmentsApi.departmentsListV1']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
-        },
-        /**
-         * Get department details - v1
-         * @param {number} id A unique integer value identifying this department.
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async departmentsRetrieveV1(id: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<DepartmentWithCount>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.departmentsRetrieveV1(id, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['DepartmentsApi.departmentsRetrieveV1']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
-        },
-    }
-};
-
-/**
- * DepartmentsApi - factory interface
- */
-export const DepartmentsApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
-    const localVarFp = DepartmentsApiFp(configuration)
-    return {
-        /**
-         * List departments - v1
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        departmentsListV1(options?: RawAxiosRequestConfig): AxiosPromise<Array<DepartmentWithCount>> {
-            return localVarFp.departmentsListV1(options).then((request) => request(axios, basePath));
-        },
-        /**
-         * Get department details - v1
-         * @param {DepartmentsApiDepartmentsRetrieveV1Request} requestParameters Request parameters.
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        departmentsRetrieveV1(requestParameters: DepartmentsApiDepartmentsRetrieveV1Request, options?: RawAxiosRequestConfig): AxiosPromise<DepartmentWithCount> {
-            return localVarFp.departmentsRetrieveV1(requestParameters.id, options).then((request) => request(axios, basePath));
-        },
-    };
-};
-
-/**
- * Request parameters for departmentsRetrieveV1 operation in DepartmentsApi.
- */
-export interface DepartmentsApiDepartmentsRetrieveV1Request {
-    /**
-     * A unique integer value identifying this department.
-     */
-    readonly id: number
-}
-
-/**
- * DepartmentsApi - object-oriented interface
- */
-export class DepartmentsApi extends BaseAPI {
-    /**
-     * List departments - v1
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    public departmentsListV1(options?: RawAxiosRequestConfig) {
-        return DepartmentsApiFp(this.configuration).departmentsListV1(options).then((request) => request(this.axios, this.basePath));
-    }
-
-    /**
-     * Get department details - v1
-     * @param {DepartmentsApiDepartmentsRetrieveV1Request} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    public departmentsRetrieveV1(requestParameters: DepartmentsApiDepartmentsRetrieveV1Request, options?: RawAxiosRequestConfig) {
-        return DepartmentsApiFp(this.configuration).departmentsRetrieveV1(requestParameters.id, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -2625,6 +2584,386 @@ export class ProgramsApi extends BaseAPI {
      */
     public programsRetrieveV1(requestParameters: ProgramsApiProgramsRetrieveV1Request, options?: RawAxiosRequestConfig) {
         return ProgramsApiFp(this.configuration).programsRetrieveV1(requestParameters.id, options).then((request) => request(this.axios, this.basePath));
+    }
+}
+
+
+
+/**
+ * RecordsApi - axios parameter creator
+ */
+export const RecordsApiAxiosParamCreator = function (configuration?: Configuration) {
+    return {
+        /**
+         * Get learner record using program ID
+         * @param {number} id 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        learnerRecordRetrieveById: async (id: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('learnerRecordRetrieveById', 'id', id)
+            const localVarPath = `/api/v1/records/program/{id}/`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Get learner record using share UUID
+         * @param {string} uuid 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        learnerRecordRetrieveByUuid: async (uuid: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'uuid' is not null or undefined
+            assertParamExists('learnerRecordRetrieveByUuid', 'uuid', uuid)
+            const localVarPath = `/api/v1/records/shared/{uuid}/`
+                .replace('{uuid}', encodeURIComponent(String(uuid)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Disables sharing links for the learner\'s record. This only applies to the anonymous ones; shares sent to partner schools are always allowed once they are sent.
+         * @param {number} id 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        learnerRecordRevoke: async (id: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('learnerRecordRevoke', 'id', id)
+            const localVarPath = `/api/v1/records/program/{id}/revoke/`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Sets up a sharing link for the learner\'s record. Returns back the entire learner record.
+         * @param {number} id 
+         * @param {V1LearnerRecordShareRequest} [V1LearnerRecordShareRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        learnerRecordShare: async (id: number, V1LearnerRecordShareRequest?: V1LearnerRecordShareRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('learnerRecordShare', 'id', id)
+            const localVarPath = `/api/v1/records/program/{id}/share/`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(V1LearnerRecordShareRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * List the user\'s learner records, one per enrolled program
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        learnerRecordsList: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/api/v1/records/`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+    }
+};
+
+/**
+ * RecordsApi - functional programming interface
+ */
+export const RecordsApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = RecordsApiAxiosParamCreator(configuration)
+    return {
+        /**
+         * Get learner record using program ID
+         * @param {number} id 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async learnerRecordRetrieveById(id: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<V1LearnerRecord>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.learnerRecordRetrieveById(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['RecordsApi.learnerRecordRetrieveById']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Get learner record using share UUID
+         * @param {string} uuid 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async learnerRecordRetrieveByUuid(uuid: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<V1LearnerRecord>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.learnerRecordRetrieveByUuid(uuid, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['RecordsApi.learnerRecordRetrieveByUuid']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Disables sharing links for the learner\'s record. This only applies to the anonymous ones; shares sent to partner schools are always allowed once they are sent.
+         * @param {number} id 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async learnerRecordRevoke(id: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<V1LearnerRecord>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.learnerRecordRevoke(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['RecordsApi.learnerRecordRevoke']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Sets up a sharing link for the learner\'s record. Returns back the entire learner record.
+         * @param {number} id 
+         * @param {V1LearnerRecordShareRequest} [V1LearnerRecordShareRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async learnerRecordShare(id: number, V1LearnerRecordShareRequest?: V1LearnerRecordShareRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<V1LearnerRecord>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.learnerRecordShare(id, V1LearnerRecordShareRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['RecordsApi.learnerRecordShare']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * List the user\'s learner records, one per enrolled program
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async learnerRecordsList(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<V1LearnerRecord>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.learnerRecordsList(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['RecordsApi.learnerRecordsList']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+    }
+};
+
+/**
+ * RecordsApi - factory interface
+ */
+export const RecordsApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = RecordsApiFp(configuration)
+    return {
+        /**
+         * Get learner record using program ID
+         * @param {RecordsApiLearnerRecordRetrieveByIdRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        learnerRecordRetrieveById(requestParameters: RecordsApiLearnerRecordRetrieveByIdRequest, options?: RawAxiosRequestConfig): AxiosPromise<V1LearnerRecord> {
+            return localVarFp.learnerRecordRetrieveById(requestParameters.id, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Get learner record using share UUID
+         * @param {RecordsApiLearnerRecordRetrieveByUuidRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        learnerRecordRetrieveByUuid(requestParameters: RecordsApiLearnerRecordRetrieveByUuidRequest, options?: RawAxiosRequestConfig): AxiosPromise<V1LearnerRecord> {
+            return localVarFp.learnerRecordRetrieveByUuid(requestParameters.uuid, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Disables sharing links for the learner\'s record. This only applies to the anonymous ones; shares sent to partner schools are always allowed once they are sent.
+         * @param {RecordsApiLearnerRecordRevokeRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        learnerRecordRevoke(requestParameters: RecordsApiLearnerRecordRevokeRequest, options?: RawAxiosRequestConfig): AxiosPromise<V1LearnerRecord> {
+            return localVarFp.learnerRecordRevoke(requestParameters.id, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Sets up a sharing link for the learner\'s record. Returns back the entire learner record.
+         * @param {RecordsApiLearnerRecordShareRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        learnerRecordShare(requestParameters: RecordsApiLearnerRecordShareRequest, options?: RawAxiosRequestConfig): AxiosPromise<V1LearnerRecord> {
+            return localVarFp.learnerRecordShare(requestParameters.id, requestParameters.V1LearnerRecordShareRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * List the user\'s learner records, one per enrolled program
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        learnerRecordsList(options?: RawAxiosRequestConfig): AxiosPromise<Array<V1LearnerRecord>> {
+            return localVarFp.learnerRecordsList(options).then((request) => request(axios, basePath));
+        },
+    };
+};
+
+/**
+ * Request parameters for learnerRecordRetrieveById operation in RecordsApi.
+ */
+export interface RecordsApiLearnerRecordRetrieveByIdRequest {
+    readonly id: number
+}
+
+/**
+ * Request parameters for learnerRecordRetrieveByUuid operation in RecordsApi.
+ */
+export interface RecordsApiLearnerRecordRetrieveByUuidRequest {
+    readonly uuid: string
+}
+
+/**
+ * Request parameters for learnerRecordRevoke operation in RecordsApi.
+ */
+export interface RecordsApiLearnerRecordRevokeRequest {
+    readonly id: number
+}
+
+/**
+ * Request parameters for learnerRecordShare operation in RecordsApi.
+ */
+export interface RecordsApiLearnerRecordShareRequest {
+    readonly id: number
+
+    readonly V1LearnerRecordShareRequest?: V1LearnerRecordShareRequest
+}
+
+/**
+ * RecordsApi - object-oriented interface
+ */
+export class RecordsApi extends BaseAPI {
+    /**
+     * Get learner record using program ID
+     * @param {RecordsApiLearnerRecordRetrieveByIdRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public learnerRecordRetrieveById(requestParameters: RecordsApiLearnerRecordRetrieveByIdRequest, options?: RawAxiosRequestConfig) {
+        return RecordsApiFp(this.configuration).learnerRecordRetrieveById(requestParameters.id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Get learner record using share UUID
+     * @param {RecordsApiLearnerRecordRetrieveByUuidRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public learnerRecordRetrieveByUuid(requestParameters: RecordsApiLearnerRecordRetrieveByUuidRequest, options?: RawAxiosRequestConfig) {
+        return RecordsApiFp(this.configuration).learnerRecordRetrieveByUuid(requestParameters.uuid, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Disables sharing links for the learner\'s record. This only applies to the anonymous ones; shares sent to partner schools are always allowed once they are sent.
+     * @param {RecordsApiLearnerRecordRevokeRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public learnerRecordRevoke(requestParameters: RecordsApiLearnerRecordRevokeRequest, options?: RawAxiosRequestConfig) {
+        return RecordsApiFp(this.configuration).learnerRecordRevoke(requestParameters.id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Sets up a sharing link for the learner\'s record. Returns back the entire learner record.
+     * @param {RecordsApiLearnerRecordShareRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public learnerRecordShare(requestParameters: RecordsApiLearnerRecordShareRequest, options?: RawAxiosRequestConfig) {
+        return RecordsApiFp(this.configuration).learnerRecordShare(requestParameters.id, requestParameters.V1LearnerRecordShareRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * List the user\'s learner records, one per enrolled program
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public learnerRecordsList(options?: RawAxiosRequestConfig) {
+        return RecordsApiFp(this.configuration).learnerRecordsList(options).then((request) => request(this.axios, this.basePath));
     }
 }
 
