@@ -1128,7 +1128,7 @@ export interface V1CourseWithCourseRuns {
  */
 export interface V1LearnerRecord {
     /**
-     * User information including name, email, and username
+     * User information including name and email
      */
     'user': V1LearnerRecordUser;
     /**
@@ -1152,8 +1152,16 @@ export interface V1LearnerRecordCourse {
     'id': number;
     'readable_id': string;
     'reqtype': string;
+    /**
+     * Whether the learner has an active enrollment in a run of the course
+     */
+    'enrolled': boolean;
     'grade': CourseRunGrade | null;
     'certificate': CourseRunCertificate | null;
+    /**
+     * When the latest certificate was issued, if the learner has one
+     */
+    'date_earned': string | null;
 }
 /**
  * Error body for a record that does not exist or is no longer shared
@@ -1209,7 +1217,6 @@ export interface V1LearnerRecordShareRequest {
 export interface V1LearnerRecordUser {
     'name': string;
     'email': string;
-    'username': string | null;
 }
 /**
  * Program model serializer

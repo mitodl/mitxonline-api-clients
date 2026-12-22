@@ -97,6 +97,11 @@ export interface AddDiscountResponse {
      */
     'discounted_price': string;
     'discounts': Array<BasketDiscountDetail>;
+    'location_country_code': string;
+    'location_source': LocationSourceEnum;
+    'tax_amount': string;
+    'grand_total': string;
+    'taxes': Array<TaxLine>;
     'discount_result': DiscountResultEnum;
 }
 
@@ -360,7 +365,11 @@ export interface Basket {
     'id': number;
     'user'?: number | null;
     'basket_items': Array<BasketItem>;
+    'location_country_code': string;
+    'location_source': LocationSourceEnum;
 }
+
+
 /**
  * BasketDiscount model serializer
  */
@@ -380,6 +389,7 @@ export interface BasketItemWithProduct {
     'basket': number;
     'product': Product;
     'id': number;
+    'taxes': Array<TaxRecord>;
 }
 /**
  * Serializer for Basket model with product details
@@ -398,7 +408,14 @@ export interface BasketWithProduct {
      */
     'discounted_price': string;
     'discounts': Array<BasketDiscountDetail>;
+    'location_country_code': string;
+    'location_source': LocationSourceEnum;
+    'tax_amount': string;
+    'grand_total': string;
+    'taxes': Array<TaxLine>;
 }
+
+
 
 export const BlankEnum = {
     Empty: '',
@@ -501,13 +518,17 @@ export type BulkGenerationRedemptionTypeEnum = typeof BulkGenerationRedemptionTy
  */
 export interface CheckoutError {
     /**
-     * Why the checkout was refused.  * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete * `payment-pending-processing` - payment-pending-processing * `payment-error` - payment-error
+     * Why the checkout was refused.  * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete * `payment-pending-processing` - payment-pending-processing * `payment-error` - payment-error * `location-changed` - location-changed
      */
     'error': ErrorEnum;
     /**
      * With a payment-pending-processing error, the ID of the order being paid for.
      */
     'order_id'?: number;
+    /**
+     * Set if the tax changed at checkout (e.g. the user was found somewhere else), so they need to review the cart.
+     */
+    'location_changed': boolean;
     /**
      * With a profile-incomplete error, the profile fields to fix.
      */
@@ -1318,7 +1339,7 @@ export interface EnrollmentError {
     'missing_fields'?: Array<string>;
 }
 /**
- * * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete * `payment-pending-processing` - payment-pending-processing * `payment-error` - payment-error
+ * * `enroll-blocked` - enroll-blocked * `enroll-compliance-declined` - enroll-compliance-declined * `enroll-duplicated` - enroll-duplicated * `course-non-upgradable` - course-non-upgradable * `discount-invalid` - discount-invalid * `b2b-error-missing-enrollment-code` - b2b-error-missing-enrollment-code * `b2b-invalid-basket` - b2b-invalid-basket * `basket-empty` - basket-empty * `profile-incomplete` - profile-incomplete * `payment-pending-processing` - payment-pending-processing * `payment-error` - payment-error * `location-changed` - location-changed
  */
 
 export const ErrorEnum = {
@@ -1366,6 +1387,10 @@ export const ErrorEnum = {
     * payment-error
     */
     PaymentError: 'payment-error',
+    /**
+    * location-changed
+    */
+    LocationChanged: 'location-changed',
 } as const;
 
 export type ErrorEnum = typeof ErrorEnum[keyof typeof ErrorEnum];
@@ -1874,6 +1899,7 @@ export interface Line {
     'total_price': string;
     'id': number;
     'product': LineProduct;
+    'taxes': Array<TaxRecord>;
 }
 /**
  * The course of a purchased run, without its CMS page. `readable_id` matches what a program line carries, and is what a client needs to build the course\'s product page URL.
@@ -1949,6 +1975,28 @@ export interface LineProgram {
     'title': string;
     'readable_id': string;
 }
+
+
+/**
+ * * `profile` - Profile * `geoip` - GeoIP * `none` - None
+ */
+
+export const LocationSourceEnum = {
+    /**
+    * Profile
+    */
+    Profile: 'profile',
+    /**
+    * GeoIP
+    */
+    Geoip: 'geoip',
+    /**
+    * None
+    */
+    None: 'none',
+} as const;
+
+export type LocationSourceEnum = typeof LocationSourceEnum[keyof typeof LocationSourceEnum];
 
 
 /**
@@ -2280,6 +2328,11 @@ export interface Order {
     'refund_status': RefundStatusEnum;
     'refund_requested_on': string | null;
     'refund_reviewed_on': string | null;
+    'location_country_code': string;
+    'location_source': LocationSourceEnum;
+    'subtotal': string;
+    'tax_amount': string;
+    'taxes': Array<TaxLine>;
 }
 
 
@@ -3494,6 +3547,24 @@ export const SupportedVariantVariantIndustryEnum = {
 export type SupportedVariantVariantIndustryEnum = typeof SupportedVariantVariantIndustryEnum[keyof typeof SupportedVariantVariantIndustryEnum];
 
 /**
+ * One tax charged, with its total.
+ */
+export interface TaxLine {
+    'tax_rate_name': string;
+    'rate': string;
+    'tax_amount': string;
+}
+/**
+ * A tax charged on one basket item or order line.
+ */
+export interface TaxRecord {
+    'tax_rate_name': string;
+    'rate': string;
+    'tax_amount': string;
+    'taxable_amount': string;
+    'calculated_on': string;
+}
+/**
  * Serializes a line item from a transaction.
  */
 export interface TransactionLine {
@@ -3505,6 +3576,7 @@ export interface TransactionLine {
     'start_date': string;
     'end_date': string;
     'total_paid': string;
+    'tax_paid': string;
     'discount': string;
     'price': string;
     'has_free_audit': boolean;
